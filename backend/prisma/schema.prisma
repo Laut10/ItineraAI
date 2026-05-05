@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Auth ────────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  avatarUrl    String?  @map("avatar_url")
+  fcmToken     String?  @map("fcm_token")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  sessions            Session[]
+  trips               TripMember[]
+  expensesPaid        Expense[]            @relation("ExpensesPaid")
+  expenseParticipants ExpenseParticipant[]
+  messages            Message[]
+
+  @@map("users")
+}
+
+model Session {
+  id               String   @id @default(cuid())
+  userId           String   @map("user_id")
+  refreshTokenHash String   @unique @map("refresh_token_hash")
+  expiresAt        DateTime @map("expires_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ─── Trips ───────────────────────────────────────────────────────────────────
+
+model Trip {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  destination String
+  startDate   DateTime @map("start_date")
+  endDate     DateTime @map("end_date")
+  coverUrl    String?  @map("cover_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  members      TripMember[]
+  activities   Activity[]
+  reservations Reservation[]
+  expenses     Expense[]
+  messages     Message[]
+
+  @@map("trips")
+}
+
+model TripMember {
+  id       String     @id @default(cuid())
+  tripId   String     @map("trip_id")
+  userId   String     @map("user_id")
+  role     MemberRole @default(MEMBER)
+  joinedAt DateTime   @default(now()) @map("joined_at")
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
+  @@map("trip_members")
+}
+
+enum MemberRole {
+  ADMIN
+  MEMBER
+}
+
+// ─── Activities ──────────────────────────────────────────────────────────────
+
+model Activity {
+  id          String           @id @default(cuid())
+  tripId      String           @map("trip_id")
+  title       String
+  description String?
+  location    String?
+  latitude    Float?
+  longitude   Float?
+  startTime   DateTime?        @map("start_time")
+  endTime     DateTime?        @map("end_time")
+  category    ActivityCategory @default(OTHER)
+  placeId     String?          @map("place_id")
+  order       Int              @default(0)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, order])
+  @@map("activities")
+}
+
+enum ActivityCategory {
+  FOOD
+  ATTRACTION
+  TRANSPORT
+  ACCOMMODATION
+  ENTERTAINMENT
+  OTHER
+}
+
+// ─── Reservations ────────────────────────────────────────────────────────────
+
+model Reservation {
+  id               String          @id @default(cuid())
+  tripId           String          @map("trip_id")
+  title            String
+  type             ReservationType
+  fileUrl          String?         @map("file_url")
+  notes            String?
+  confirmationCode String?         @map("confirmation_code")
+  startDate        DateTime?       @map("start_date")
+  endDate          DateTime?       @map("end_date")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@map("reservations")
+}
+
+enum ReservationType {
+  FLIGHT
+  HOTEL
+  CAR
+  TOUR
+  RESTAURANT
+  OTHER
+}
+
+// ─── Expenses ────────────────────────────────────────────────────────────────
+
+model Expense {
+  id        String          @id @default(cuid())
+  tripId    String          @map("trip_id")
+  paidById  String          @map("paid_by_id")
+  title     String
+  amount    Float
+  currency  String          @default("USD")
+  category  ExpenseCategory @default(OTHER)
+  date      DateTime        @default(now())
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  trip         Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  paidBy       User                 @relation("ExpensesPaid", fields: [paidById], references: [id])
+  participants ExpenseParticipant[]
+
+  @@map("expenses")
+}
+
+model ExpenseParticipant {
+  id        String  @id @default(cuid())
+  expenseId String  @map("expense_id")
+  userId    String  @map("user_id")
+  share     Float
+  settled   Boolean @default(false)
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([expenseId, userId])
+  @@map("expense_participants")
+}
+
+enum ExpenseCategory {
+  FOOD
+  TRANSPORT
+  ACCOMMODATION
+  ENTERTAINMENT
+  SHOPPING
+  OTHER
+}
+
+// ─── Chat ────────────────────────────────────────────────────────────────────
+
+model Message {
+  id        String   @id @default(cuid())
+  tripId    String   @map("trip_id")
+  userId    String   @map("user_id")
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([tripId, createdAt])
+  @@map("messages")
+}
