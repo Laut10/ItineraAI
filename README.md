@@ -2,6 +2,10 @@
 
 AI-powered collaborative travel planning app. Plan trips, manage activities, split expenses, and chat with your travel group — all in one place.
 
+
+IMPORTANT!
+This project is primarily designed to run in a local environment, so some features may not function fully without proper production setup. Specifically, integrations with external services such as Places APIs, AI-powered route generation (e.g., OpenAI or Gemini), file storage in Cloudinary, and push notifications via Firebase Cloud Messaging require valid credentials, internet access, and cloud configuration. Similarly, features like WebSockets, secure authentication with JWT (especially for cookies), online maps, and offline synchronization may behave differently outside of localhost due to network dependencies, HTTPS, domains, and real-world concurrency. This repository does not include default deployment configuration, production environment variables, or scalability settings, so it is recommended that you configure it before using it in a live environment.
+
 ## Stack
 
 **Mobile** — Flutter 3 · Riverpod · go_router · Dio · Socket.IO · Firebase Messaging · flutter_map · Hive
