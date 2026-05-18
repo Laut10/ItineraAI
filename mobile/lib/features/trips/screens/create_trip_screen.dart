@@ -22,6 +22,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   DateTime? _startDate;
   DateTime? _endDate;
   bool _isLoading = false;
+  String? _dateConflict;
 
   @override
   void dispose() {
@@ -50,6 +51,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
       setState(() {
         _startDate = range.start;
         _endDate = range.end;
+        _dateConflict = null;
       });
     }
   }
@@ -60,6 +62,16 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select travel dates')),
       );
+      return;
+    }
+
+    final existingTrips = ref.read(tripsProvider).valueOrNull ?? [];
+    final conflict = existingTrips.where((t) =>
+        _startDate!.isBefore(t.endDate.add(const Duration(days: 1))) &&
+        t.startDate.isBefore(_endDate!.add(const Duration(days: 1))));
+    if (conflict.isNotEmpty) {
+      setState(() => _dateConflict =
+          'Ya tenés un viaje programado en esas fechas: "${conflict.first.title}"');
       return;
     }
 
@@ -158,6 +170,23 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                   ),
                 ),
               ),
+              if (_dateConflict != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded,
+                        color: AppColors.error, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _dateConflict!,
+                        style: const TextStyle(
+                            color: AppColors.error, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 40),
               AppButton(
                 label: 'Create Trip',

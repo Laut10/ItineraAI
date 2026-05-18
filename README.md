@@ -79,6 +79,18 @@ See [backend/.env.example](backend/.env.example) for all required variables:
 - `CLOUDINARY_*`
 - `FIREBASE_*`
 
+## Changelog
+
+### v0.2 — UX & Validation
+- **Trip conflict detection**: creating a trip with overlapping dates shows an inline red warning with the conflicting trip name
+- **Activity date validation**: activity date picker is restricted to the parent trip's start/end range — no out-of-bounds dates possible
+- **Back navigation**: trip detail screen now has an explicit back button to home (fixes Flutter web missing back arrow)
+- **Web storage fix**: replaced `flutter_secure_storage` with Hive on web to avoid Web Crypto API errors on HTTP
+
+### v0.1 — Initial release
+- JWT authentication with refresh token rotation
+- Trips, Activities, Reservations, Expenses, Chat, Maps, Files, AI, Notifications modules
+
 ## Roadmap
 
 - [x] Week 1 — Scaffolding, JWT auth, User & Session models

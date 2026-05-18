@@ -25,6 +25,10 @@ class TripDetailScreen extends ConsumerWidget {
         child: Scaffold(
           appBar: AppBar(
             title: Text(trip.title),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.go('/home'),
+            ),
             bottom: const TabBar(
               indicatorColor: AppColors.primary,
               labelColor: AppColors.primary,

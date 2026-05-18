@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/activities_provider.dart';
+import '../../trips/providers/trips_provider.dart';
 import '../../../common/widgets/app_button.dart';
 import '../../../common/widgets/app_text_field.dart';
 import '../../../common/theme/app_colors.dart';
@@ -33,12 +34,17 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
     super.dispose();
   }
 
-  Future<void> _pickTime() async {
+  Future<void> _pickTime(DateTime tripStart, DateTime tripEnd) async {
+    final initial = _startTime != null &&
+            !_startTime!.isBefore(tripStart) &&
+            !_startTime!.isAfter(tripEnd)
+        ? _startTime!
+        : tripStart;
     final date = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 730)),
+      initialDate: initial,
+      firstDate: tripStart,
+      lastDate: tripEnd,
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
@@ -83,6 +89,10 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tripAsync = ref.watch(tripDetailProvider(widget.tripId));
+    final tripStart = tripAsync.valueOrNull?.startDate;
+    final tripEnd = tripAsync.valueOrNull?.endDate;
+
     return Scaffold(
       appBar: AppBar(title: const Text('New Activity')),
       body: SingleChildScrollView(
@@ -124,7 +134,7 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
                         label: Text(cat),
                         selected: _category == cat,
                         onSelected: (_) => setState(() => _category = cat),
-                        selectedColor: AppColors.primary.withOpacity(0.2),
+                        selectedColor: AppColors.primary.withValues(alpha: 0.2),
                         labelStyle: TextStyle(
                           color: _category == cat
                               ? AppColors.primary
@@ -147,7 +157,9 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
               ),
               const SizedBox(height: 6),
               InkWell(
-                onTap: _pickTime,
+                onTap: tripStart != null && tripEnd != null
+                    ? () => _pickTime(tripStart, tripEnd)
+                    : null,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
